@@ -1,0 +1,6 @@
+{
+  "name": "CEREAL-LEG AI",
+  "description": "Plateforme scientifique nationale PNR (36 mois) pour l'optimisation des rotations céréales–légumineuses en Algérie par IA, télédétection et suivi agroécologique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

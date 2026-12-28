@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "AgroSite": {
+      "title": "AgroSite",
+      "description": "Site pilote agroécologique dans l'un des quatre étages bioclimatiques algériens",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID du chercheur propriétaire" },
+        "name": { "type": "string" },
+        "wilaya": { "type": "string" },
+        "zone": { "type": "string", "enum": ["HUMIDE", "SUBHUMIDE", "SEMI_ARIDE", "ARIDE"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "altitudeM": { "type": "number" },
+        "rainfallMm": { "type": "number" },
+        "tempAvgC": { "type": "number" },
+        "soilTexture": { "type": "string" },
+        "dataOrigin": { "type": "string", "enum": ["MEASURED", "CALCULATED", "ESTIMATED"] },
+        "notes": { "type": "string" },
+        "ndviLatest": { "type": "number" },
+        "eviLatest": { "type": "number" },
+        "ndmiLatest": { "type": "number" },
+        "sentinelStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "wilaya", "zone", "latitude", "longitude", "altitudeM", "rainfallMm", "tempAvgC", "soilTexture", "dataOrigin", "createdAt", "updatedAt"]
+    },
+    "ExperimentalTrial": {
+      "title": "ExperimentalTrial",
+      "description": "Essai pluriannuel en parcelle pilote (Livrable 1)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "siteId": { "type": "string" },
+        "siteName": { "type": "string" },
+        "zone": { "type": "string", "enum": ["HUMIDE", "SUBHUMIDE", "SEMI_ARIDE", "ARIDE"] },
+        "campaign": { "type": "string" },
+        "plotCode": { "type": "string" },
+        "blockName": { "type": "string" },
+        "replication": { "type": "integer" },
+        "systemType": { "type": "string", "enum": ["MONOCULTURE", "CEREALE_LEGUMINEUSE", "DIVERSIFIEE"] },
+        "cropSpecies": { "type": "string" },
+        "variety": { "type": "string" },
+        "dataOrigin": { "type": "string", "enum": ["MEASURED", "CALCULATED", "ESTIMATED"] },
+        "validationStatus": { "type": "string", "enum": ["EN_ATTENTE", "A_VALIDER", "VALIDE"] },
+        "yieldQha": { "type": "number" },
+        "biomassTMsHa": { "type": "number" },
+        "nAppliedKgHa": { "type": "number" },
+        "pAppliedKgHa": { "type": "number" },
+        "kAppliedKgHa": { "type": "number" },
+        "irrigationMm": { "type": "number" },
+        "residuesTMsHa": { "type": "number" },
+        "soilPhBefore": { "type": "number" },
+        "soilPhAfter": { "type": "number" },
+        "organicMatterBefore": { "type": "number" },
+        "organicMatterAfter": { "type": "number" },
+        "organicCarbonBefore": { "type": "number" },
+        "organicCarbonAfter": { "type": "number" },
+        "totalNBefore": { "type": "number" },
+        "totalNAfter": { "type": "number" },
+        "availNBefore": { "type": "number" },
+        "availNAfter": { "type": "number" },
+        "phosphorusPpm": { "type": "number" },
+        "potassiumPpm": { "type": "number" },
+        "salinityDsM": { "type": "number" },
+        "bulkDensity": { "type": "number" },
+        "bioActivityIndex": { "type": "number" },
+        "culturalPractices": { "type": "string" },
+        "notes": { "type": "string" },
+        "demoFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "siteId", "siteName", "zone", "campaign", "plotCode", "blockName", "replication", "systemType", "cropSpecies", "variety", "dataOrigin", "validationStatus", "yieldQha", "biomassTMsHa", "nAppliedKgHa", "pAppliedKgHa", "kAppliedKgHa", "irrigationMm", "residuesTMsHa", "soilPhBefore", "soilPhAfter", "organicMatterBefore", "organicMatterAfter", "organicCarbonBefore", "organicCarbonAfter", "totalNBefore", "totalNAfter", "availNBefore", "availNAfter", "phosphorusPpm", "potassiumPpm", "salinityDsM", "bulkDensity", "bioActivityIndex", "createdAt", "updatedAt"]
+    },
+    "CropRotation": {
+      "title": "CropRotation",
+      "description": "Séquence culturale de 3 à 5 ans",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "zone": { "type": "string", "enum": ["HUMIDE", "SUBHUMIDE", "SEMI_ARIDE", "ARIDE"] },
+        "systemType": { "type": "string", "enum": ["MONOCULTURE", "CEREALE_LEGUMINEUSE", "DIVERSIFIEE"] },
+        "years": { "type": "integer" },
+        "crops": { "type": "array" },
+        "dataOrigin": { "type": "string", "enum": ["MEASURED", "CALCULATED", "ESTIMATED"] },
+        "validationStatus": { "type": "string", "enum": ["EN_ATTENTE", "A_VALIDER", "VALIDE"] },
+        "productivityScore": { "type": "number" },
+        "soilFertilityScore": { "type": "number" },
+        "fertilizerSavingPct": { "type": "number" },
+        "phytosanitarySavingPct": { "type": "number" },
+        "waterSavingPct": { "type": "number" },
+        "climateResilienceScore": { "type": "number" },
+        "profitabilityScore": { "type": "number" },
+        "uncertaintyPct": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "zone", "systemType", "years", "crops", "dataOrigin", "validationStatus", "createdAt", "updatedAt"]
+    },
+    "NitrogenRecord": {
+      "title": "NitrogenRecord",
+      "description": "Comparaison apports azotés référence vs optimisé (Livrable 3)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "zone": { "type": "string", "enum": ["HUMIDE", "SUBHUMIDE", "SEMI_ARIDE", "ARIDE"] },
+        "siteName": { "type": "string" },
+        "campaign": { "type": "string" },
+        "systemType": { "type": "string", "enum": ["MONOCULTURE", "CEREALE_LEGUMINEUSE", "DIVERSIFIEE"] },
+        "refNitrogenKgHa": { "type": "number" },
+        "optNitrogenKgHa": { "type": "number" },
+        "refYieldQha": { "type": "number" },
+        "optYieldQha": { "type": "number" },
+        "nUptakeKgHa": { "type": "number" },
+        "dataOrigin": { "type": "string", "enum": ["MEASURED", "CALCULATED", "ESTIMATED"] },
+        "validationStatus": { "type": "string", "enum": ["EN_ATTENTE", "A_VALIDER", "VALIDE"] },
+        "notes": { "type": "string" },
+        "demoFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "zone", "siteName", "campaign", "systemType", "refNitrogenKgHa", "optNitrogenKgHa", "refYieldQha", "optYieldQha", "nUptakeKgHa", "dataOrigin", "validationStatus", "createdAt", "updatedAt"]
+    },
+    "TrainingWorkshop": {
+      "title": "TrainingWorkshop",
+      "description": "Atelier de formation et transfert (Livrable 5)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "dateStr": { "type": "string" },
+        "wilaya": { "type": "string" },
+        "zone": { "type": "string", "enum": ["HUMIDE", "SUBHUMIDE", "SEMI_ARIDE", "ARIDE"] },
+        "theme": { "type": "string" },
+        "trainer": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANIFIE", "EN_COURS", "REALISE"] },
+        "reportSummary": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "dateStr", "wilaya", "zone", "theme", "trainer", "status", "createdAt", "updatedAt"]
+    },
+    "WorkshopParticipant": {
+      "title": "WorkshopParticipant",
+      "description": "Participant à un atelier de formation (Livrable 5)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workshopId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "roleType": { "type": "string", "enum": ["AGRICULTEUR", "TECHNICIEN", "CHERCHEUR", "PARTENAIRE"] },
+        "organization": { "type": "string" },
+        "attended": { "type": "boolean" },
+        "assessmentScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "workshopId", "fullName", "roleType", "organization", "attended", "createdAt", "updatedAt"]
+    },
+    "OiacActivity": {
+      "title": "OiacActivity",
+      "description": "Activité de collaboration avec le partenaire socio-économique OIAC",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "activityType": { "type": "string" },
+        "dateStr": { "type": "string" },
+        "partnerUnit": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANIFIE", "EN_COURS", "VALIDE"] },
+        "outcomes": { "type": "string" },
+        "evidenceRef": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "activityType", "dateStr", "partnerUnit", "status", "createdAt", "updatedAt"]
+    },
+    "PnrDeliverable": {
+      "title": "PnrDeliverable",
+      "description": "Suivi d'avancement des 5 livrables officiels PNR",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "targetYear": { "type": "integer" },
+        "status": { "type": "string", "enum": ["NON_DEMARRE", "EN_COURS", "EN_VALIDATION", "ATTEINT"] },
+        "progressPct": { "type": "integer" },
+        "objective": { "type": "string" },
+        "kpiSummary": { "type": "string" },
+        "activitiesDone": { "type": "string" },
+        "resultsObtained": { "type": "string" },
+        "evidenceNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "code", "title", "targetYear", "status", "progressPct", "objective", "kpiSummary", "activitiesDone", "resultsObtained", "evidenceNotes", "createdAt", "updatedAt"]
+    },
+    "DssAnalysisLog": {
+      "title": "DssAnalysisLog",
+      "description": "Journal traçable des analyses DSS / IA Gemini",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "scenarioTitle": { "type": "string" },
+        "zone": { "type": "string", "enum": ["HUMIDE", "SUBHUMIDE", "SEMI_ARIDE", "ARIDE"] },
+        "rotationName": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "validationQuality": { "type": "string" },
+        "uncertaintySummary": { "type": "string" },
+        "dataUsedSummary": { "type": "string" },
+        "recommendationText": { "type": "string" },
+        "limitsText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scenarioTitle", "zone", "rotationName", "modelUsed", "validationQuality", "uncertaintySummary", "dataUsedSummary", "recommendationText", "limitsText", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sites/{siteId}": {
+      "schema": { "$ref": "#/entities/AgroSite" },
+      "description": "Sites expérimentaux pilotes de l'utilisateur"
+    },
+    "/users/{userId}/trials/{trialId}": {
+      "schema": { "$ref": "#/entities/ExperimentalTrial" },
+      "description": "Essais pluriannuels en parcelles pilotes (Livrable 1)"
+    },
+    "/users/{userId}/rotations/{rotationId}": {
+      "schema": { "$ref": "#/entities/CropRotation" },
+      "description": "Rotations culturales 3-5 ans"
+    },
+    "/users/{userId}/nitrogen_records/{recordId}": {
+      "schema": { "$ref": "#/entities/NitrogenRecord" },
+      "description": "Comparaisons azote référence vs optimisé (Livrable 3)"
+    },
+    "/users/{userId}/workshops/{workshopId}": {
+      "schema": { "$ref": "#/entities/TrainingWorkshop" },
+      "description": "Ateliers de formation (Livrable 5)"
+    },
+    "/users/{userId}/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/WorkshopParticipant" },
+      "description": "Participants aux ateliers (Livrable 5)"
+    },
+    "/users/{userId}/oiac_activities/{activityId}": {
+      "schema": { "$ref": "#/entities/OiacActivity" },
+      "description": "Activités socio-économiques avec l'OIAC"
+    },
+    "/users/{userId}/deliverables/{deliverableId}": {
+      "schema": { "$ref": "#/entities/PnrDeliverable" },
+      "description": "État d'avancement des 5 livrables PNR"
+    },
+    "/users/{userId}/dss_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DssAnalysisLog" },
+      "description": "Journal traçable des recommandations IA/DSS"
+    }
+  }
+}

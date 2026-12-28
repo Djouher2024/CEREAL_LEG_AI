@@ -1,0 +1,371 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidZone(zone) {
+      return zone in ['HUMIDE', 'SUBHUMIDE', 'SEMI_ARIDE', 'ARIDE'];
+    }
+
+    function isValidDataOrigin(origin) {
+      return origin in ['MEASURED', 'CALCULATED', 'ESTIMATED'];
+    }
+
+    function isValidSystemType(systemType) {
+      return systemType in ['MONOCULTURE', 'CEREALE_LEGUMINEUSE', 'DIVERSIFIEE'];
+    }
+
+    function isValidValidationStatus(status) {
+      return status in ['EN_ATTENTE', 'A_VALIDER', 'VALIDE'];
+    }
+
+    function isValidTimestampsCreate(data) {
+      return data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTimestampsUpdate() {
+      return incoming().createdAt == existing().createdAt &&
+             incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+    }
+
+    // 1. AgroSite validation
+    function isValidAgroSite(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.wilaya is string && data.wilaya.size() >= 1 && data.wilaya.size() <= 80 &&
+             isValidZone(data.zone) &&
+             data.latitude is number && data.latitude >= 18.0 && data.latitude <= 38.0 &&
+             data.longitude is number && data.longitude >= -9.0 && data.longitude <= 13.0 &&
+             data.altitudeM is number && data.altitudeM >= -100 && data.altitudeM <= 3500 &&
+             data.rainfallMm is number && data.rainfallMm >= 0 && data.rainfallMm <= 2500 &&
+             data.tempAvgC is number && data.tempAvgC >= -5 && data.tempAvgC <= 50 &&
+             data.soilTexture is string && data.soilTexture.size() >= 1 && data.soilTexture.size() <= 100 &&
+             isValidDataOrigin(data.dataOrigin) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('ndviLatest' in data) || (data.ndviLatest is number && data.ndviLatest >= -1.0 && data.ndviLatest <= 1.0)) &&
+             (!('eviLatest' in data) || (data.eviLatest is number && data.eviLatest >= -1.0 && data.eviLatest <= 1.5)) &&
+             (!('ndmiLatest' in data) || (data.ndmiLatest is number && data.ndmiLatest >= -1.0 && data.ndmiLatest <= 1.0)) &&
+             (!('sentinelStatus' in data) || (data.sentinelStatus is string && data.sentinelStatus.size() <= 120));
+    }
+
+    // 2. ExperimentalTrial validation
+    function isValidExperimentalTrial(data, userId) {
+      return data.userId == userId &&
+             data.siteId is string && data.siteId.size() >= 1 && data.siteId.size() <= 128 &&
+             data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 120 &&
+             isValidZone(data.zone) &&
+             data.campaign is string && data.campaign.size() >= 4 && data.campaign.size() <= 32 &&
+             data.plotCode is string && data.plotCode.size() >= 1 && data.plotCode.size() <= 40 &&
+             data.blockName is string && data.blockName.size() >= 1 && data.blockName.size() <= 40 &&
+             data.replication is int && data.replication >= 1 && data.replication <= 50 &&
+             isValidSystemType(data.systemType) &&
+             data.cropSpecies is string && data.cropSpecies.size() >= 1 && data.cropSpecies.size() <= 80 &&
+             data.variety is string && data.variety.size() >= 1 && data.variety.size() <= 80 &&
+             isValidDataOrigin(data.dataOrigin) &&
+             isValidValidationStatus(data.validationStatus) &&
+             data.yieldQha is number && data.yieldQha >= 0 && data.yieldQha <= 250 &&
+             data.biomassTMsHa is number && data.biomassTMsHa >= 0 && data.biomassTMsHa <= 100 &&
+             data.nAppliedKgHa is number && data.nAppliedKgHa >= 0 && data.nAppliedKgHa <= 600 &&
+             data.pAppliedKgHa is number && data.pAppliedKgHa >= 0 && data.pAppliedKgHa <= 500 &&
+             data.kAppliedKgHa is number && data.kAppliedKgHa >= 0 && data.kAppliedKgHa <= 500 &&
+             data.irrigationMm is number && data.irrigationMm >= 0 && data.irrigationMm <= 2000 &&
+             data.residuesTMsHa is number && data.residuesTMsHa >= 0 && data.residuesTMsHa <= 50 &&
+             data.soilPhBefore is number && data.soilPhBefore >= 3.0 && data.soilPhBefore <= 11.0 &&
+             data.soilPhAfter is number && data.soilPhAfter >= 3.0 && data.soilPhAfter <= 11.0 &&
+             data.organicMatterBefore is number && data.organicMatterBefore >= 0 && data.organicMatterBefore <= 30 &&
+             data.organicMatterAfter is number && data.organicMatterAfter >= 0 && data.organicMatterAfter <= 30 &&
+             data.organicCarbonBefore is number && data.organicCarbonBefore >= 0 && data.organicCarbonBefore <= 20 &&
+             data.organicCarbonAfter is number && data.organicCarbonAfter >= 0 && data.organicCarbonAfter <= 20 &&
+             data.totalNBefore is number && data.totalNBefore >= 0 && data.totalNBefore <= 20 &&
+             data.totalNAfter is number && data.totalNAfter >= 0 && data.totalNAfter <= 20 &&
+             data.availNBefore is number && data.availNBefore >= 0 && data.availNBefore <= 500 &&
+             data.availNAfter is number && data.availNAfter >= 0 && data.availNAfter <= 500 &&
+             data.phosphorusPpm is number && data.phosphorusPpm >= 0 && data.phosphorusPpm <= 500 &&
+             data.potassiumPpm is number && data.potassiumPpm >= 0 && data.potassiumPpm <= 2000 &&
+             data.salinityDsM is number && data.salinityDsM >= 0 && data.salinityDsM <= 30 &&
+             data.bulkDensity is number && data.bulkDensity >= 0.5 && data.bulkDensity <= 2.5 &&
+             data.bioActivityIndex is number && data.bioActivityIndex >= 0 && data.bioActivityIndex <= 100 &&
+             (!('culturalPractices' in data) || (data.culturalPractices is string && data.culturalPractices.size() <= 500)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('demoFlag' in data) || data.demoFlag is bool);
+    }
+
+    // 3. CropRotation validation
+    function isValidCropRotation(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             isValidZone(data.zone) &&
+             isValidSystemType(data.systemType) &&
+             data.years is int && data.years >= 3 && data.years <= 5 &&
+             data.crops is list && data.crops.size() >= 3 && data.crops.size() <= 5 && data.crops[0] is string &&
+             isValidDataOrigin(data.dataOrigin) &&
+             isValidValidationStatus(data.validationStatus) &&
+             (!('productivityScore' in data) || (data.productivityScore is number && data.productivityScore >= 0 && data.productivityScore <= 100)) &&
+             (!('soilFertilityScore' in data) || (data.soilFertilityScore is number && data.soilFertilityScore >= 0 && data.soilFertilityScore <= 100)) &&
+             (!('fertilizerSavingPct' in data) || (data.fertilizerSavingPct is number && data.fertilizerSavingPct >= -50 && data.fertilizerSavingPct <= 100)) &&
+             (!('phytosanitarySavingPct' in data) || (data.phytosanitarySavingPct is number && data.phytosanitarySavingPct >= -50 && data.phytosanitarySavingPct <= 100)) &&
+             (!('waterSavingPct' in data) || (data.waterSavingPct is number && data.waterSavingPct >= -50 && data.waterSavingPct <= 100)) &&
+             (!('climateResilienceScore' in data) || (data.climateResilienceScore is number && data.climateResilienceScore >= 0 && data.climateResilienceScore <= 100)) &&
+             (!('profitabilityScore' in data) || (data.profitabilityScore is number && data.profitabilityScore >= 0 && data.profitabilityScore <= 100)) &&
+             (!('uncertaintyPct' in data) || (data.uncertaintyPct is number && data.uncertaintyPct >= 0 && data.uncertaintyPct <= 100)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    // 4. NitrogenRecord validation
+    function isValidNitrogenRecord(data, userId) {
+      return data.userId == userId &&
+             isValidZone(data.zone) &&
+             data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 120 &&
+             data.campaign is string && data.campaign.size() >= 4 && data.campaign.size() <= 32 &&
+             isValidSystemType(data.systemType) &&
+             data.refNitrogenKgHa is number && data.refNitrogenKgHa > 0 && data.refNitrogenKgHa <= 600 &&
+             data.optNitrogenKgHa is number && data.optNitrogenKgHa >= 0 && data.optNitrogenKgHa <= 600 &&
+             data.refYieldQha is number && data.refYieldQha >= 0 && data.refYieldQha <= 250 &&
+             data.optYieldQha is number && data.optYieldQha >= 0 && data.optYieldQha <= 250 &&
+             data.nUptakeKgHa is number && data.nUptakeKgHa >= 0 && data.nUptakeKgHa <= 600 &&
+             isValidDataOrigin(data.dataOrigin) &&
+             isValidValidationStatus(data.validationStatus) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('demoFlag' in data) || data.demoFlag is bool);
+    }
+
+    // 5. TrainingWorkshop validation
+    function isValidTrainingWorkshop(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.dateStr is string && data.dateStr.size() >= 4 && data.dateStr.size() <= 32 &&
+             data.wilaya is string && data.wilaya.size() >= 1 && data.wilaya.size() <= 80 &&
+             isValidZone(data.zone) &&
+             data.theme is string && data.theme.size() >= 1 && data.theme.size() <= 200 &&
+             data.trainer is string && data.trainer.size() >= 1 && data.trainer.size() <= 120 &&
+             data.status in ['PLANIFIE', 'EN_COURS', 'REALISE'] &&
+             (!('reportSummary' in data) || (data.reportSummary is string && data.reportSummary.size() <= 2000)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    // 6. WorkshopParticipant validation
+    function isValidWorkshopParticipant(data, userId) {
+      return data.userId == userId &&
+             data.workshopId is string && data.workshopId.size() >= 1 && data.workshopId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.roleType in ['AGRICULTEUR', 'TECHNICIEN', 'CHERCHEUR', 'PARTENAIRE'] &&
+             data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 120 &&
+             data.attended is bool &&
+             (!('assessmentScore' in data) || (data.assessmentScore is number && data.assessmentScore >= 0 && data.assessmentScore <= 20));
+    }
+
+    // 7. OiacActivity validation
+    function isValidOiacActivity(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.activityType is string && data.activityType.size() >= 1 && data.activityType.size() <= 100 &&
+             data.dateStr is string && data.dateStr.size() >= 4 && data.dateStr.size() <= 32 &&
+             data.partnerUnit is string && data.partnerUnit.size() >= 1 && data.partnerUnit.size() <= 120 &&
+             data.status in ['PLANIFIE', 'EN_COURS', 'VALIDE'] &&
+             (!('outcomes' in data) || (data.outcomes is string && data.outcomes.size() <= 1500)) &&
+             (!('evidenceRef' in data) || (data.evidenceRef is string && data.evidenceRef.size() <= 500));
+    }
+
+    // 8. PnrDeliverable validation
+    function isValidPnrDeliverable(data, userId) {
+      return data.userId == userId &&
+             data.code is string && data.code.size() >= 2 && data.code.size() <= 16 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.targetYear is int && data.targetYear >= 1 && data.targetYear <= 3 &&
+             data.status in ['NON_DEMARRE', 'EN_COURS', 'EN_VALIDATION', 'ATTEINT'] &&
+             data.progressPct is int && data.progressPct >= 0 && data.progressPct <= 100 &&
+             data.objective is string && data.objective.size() <= 1000 &&
+             data.kpiSummary is string && data.kpiSummary.size() <= 1000 &&
+             data.activitiesDone is string && data.activitiesDone.size() <= 2000 &&
+             data.resultsObtained is string && data.resultsObtained.size() <= 2000 &&
+             data.evidenceNotes is string && data.evidenceNotes.size() <= 1500;
+    }
+
+    // 9. DssAnalysisLog validation
+    function isValidDssAnalysisLog(data, userId) {
+      return data.userId == userId &&
+             data.scenarioTitle is string && data.scenarioTitle.size() >= 1 && data.scenarioTitle.size() <= 160 &&
+             isValidZone(data.zone) &&
+             data.rotationName is string && data.rotationName.size() >= 1 && data.rotationName.size() <= 140 &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 120 &&
+             data.validationQuality is string && data.validationQuality.size() <= 200 &&
+             data.uncertaintySummary is string && data.uncertaintySummary.size() <= 600 &&
+             data.dataUsedSummary is string && data.dataUsedSummary.size() <= 1500 &&
+             data.recommendationText is string && data.recommendationText.size() <= 12000 &&
+             data.limitsText is string && data.limitsText.size() <= 2000;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /sites/{siteId} {
+        allow get: if isOwner(userId) && isValidId(siteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(siteId) &&
+                         isValidAgroSite(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'name', 'wilaya', 'zone', 'latitude', 'longitude', 'altitudeM', 'rainfallMm', 'tempAvgC', 'soilTexture', 'dataOrigin', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'wilaya', 'zone', 'latitude', 'longitude', 'altitudeM', 'rainfallMm', 'tempAvgC', 'soilTexture', 'dataOrigin', 'notes', 'ndviLatest', 'eviLatest', 'ndmiLatest', 'sentinelStatus', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(siteId) &&
+                         isValidAgroSite(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'wilaya', 'zone', 'latitude', 'longitude', 'altitudeM', 'rainfallMm', 'tempAvgC', 'soilTexture', 'dataOrigin', 'notes', 'ndviLatest', 'eviLatest', 'ndmiLatest', 'sentinelStatus', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(siteId);
+      }
+
+      match /trials/{trialId} {
+        allow get: if isOwner(userId) && isValidId(trialId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(trialId) &&
+                         isValidExperimentalTrial(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'siteId', 'siteName', 'zone', 'campaign', 'plotCode', 'blockName', 'replication', 'systemType', 'cropSpecies', 'variety', 'dataOrigin', 'validationStatus', 'yieldQha', 'biomassTMsHa', 'nAppliedKgHa', 'pAppliedKgHa', 'kAppliedKgHa', 'irrigationMm', 'residuesTMsHa', 'soilPhBefore', 'soilPhAfter', 'organicMatterBefore', 'organicMatterAfter', 'organicCarbonBefore', 'organicCarbonAfter', 'totalNBefore', 'totalNAfter', 'availNBefore', 'availNAfter', 'phosphorusPpm', 'potassiumPpm', 'salinityDsM', 'bulkDensity', 'bioActivityIndex', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'siteId', 'siteName', 'zone', 'campaign', 'plotCode', 'blockName', 'replication', 'systemType', 'cropSpecies', 'variety', 'dataOrigin', 'validationStatus', 'yieldQha', 'biomassTMsHa', 'nAppliedKgHa', 'pAppliedKgHa', 'kAppliedKgHa', 'irrigationMm', 'residuesTMsHa', 'soilPhBefore', 'soilPhAfter', 'organicMatterBefore', 'organicMatterAfter', 'organicCarbonBefore', 'organicCarbonAfter', 'totalNBefore', 'totalNAfter', 'availNBefore', 'availNAfter', 'phosphorusPpm', 'potassiumPpm', 'salinityDsM', 'bulkDensity', 'bioActivityIndex', 'culturalPractices', 'notes', 'demoFlag', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(trialId) &&
+                         isValidExperimentalTrial(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['siteId', 'siteName', 'zone', 'campaign', 'plotCode', 'blockName', 'replication', 'systemType', 'cropSpecies', 'variety', 'dataOrigin', 'validationStatus', 'yieldQha', 'biomassTMsHa', 'nAppliedKgHa', 'pAppliedKgHa', 'kAppliedKgHa', 'irrigationMm', 'residuesTMsHa', 'soilPhBefore', 'soilPhAfter', 'organicMatterBefore', 'organicMatterAfter', 'organicCarbonBefore', 'organicCarbonAfter', 'totalNBefore', 'totalNAfter', 'availNBefore', 'availNAfter', 'phosphorusPpm', 'potassiumPpm', 'salinityDsM', 'bulkDensity', 'bioActivityIndex', 'culturalPractices', 'notes', 'demoFlag', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(trialId);
+      }
+
+      match /rotations/{rotationId} {
+        allow get: if isOwner(userId) && isValidId(rotationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(rotationId) &&
+                         isValidCropRotation(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'name', 'zone', 'systemType', 'years', 'crops', 'dataOrigin', 'validationStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'zone', 'systemType', 'years', 'crops', 'dataOrigin', 'validationStatus', 'productivityScore', 'soilFertilityScore', 'fertilizerSavingPct', 'phytosanitarySavingPct', 'waterSavingPct', 'climateResilienceScore', 'profitabilityScore', 'uncertaintyPct', 'notes', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(rotationId) &&
+                         isValidCropRotation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'zone', 'systemType', 'years', 'crops', 'dataOrigin', 'validationStatus', 'productivityScore', 'soilFertilityScore', 'fertilizerSavingPct', 'phytosanitarySavingPct', 'waterSavingPct', 'climateResilienceScore', 'profitabilityScore', 'uncertaintyPct', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(rotationId);
+      }
+
+      match /nitrogen_records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(recordId) &&
+                         isValidNitrogenRecord(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'zone', 'siteName', 'campaign', 'systemType', 'refNitrogenKgHa', 'optNitrogenKgHa', 'refYieldQha', 'optYieldQha', 'nUptakeKgHa', 'dataOrigin', 'validationStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'zone', 'siteName', 'campaign', 'systemType', 'refNitrogenKgHa', 'optNitrogenKgHa', 'refYieldQha', 'optYieldQha', 'nUptakeKgHa', 'dataOrigin', 'validationStatus', 'notes', 'demoFlag', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(recordId) &&
+                         isValidNitrogenRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['zone', 'siteName', 'campaign', 'systemType', 'refNitrogenKgHa', 'optNitrogenKgHa', 'refYieldQha', 'optYieldQha', 'nUptakeKgHa', 'dataOrigin', 'validationStatus', 'notes', 'demoFlag', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      match /workshops/{workshopId} {
+        allow get: if isOwner(userId) && isValidId(workshopId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(workshopId) &&
+                         isValidTrainingWorkshop(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'title', 'dateStr', 'wilaya', 'zone', 'theme', 'trainer', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'dateStr', 'wilaya', 'zone', 'theme', 'trainer', 'status', 'reportSummary', 'notes', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(workshopId) &&
+                         isValidTrainingWorkshop(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateStr', 'wilaya', 'zone', 'theme', 'trainer', 'status', 'reportSummary', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(workshopId);
+      }
+
+      match /participants/{participantId} {
+        allow get: if isOwner(userId) && isValidId(participantId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(participantId) &&
+                         isValidWorkshopParticipant(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'workshopId', 'fullName', 'roleType', 'organization', 'attended', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'workshopId', 'fullName', 'roleType', 'organization', 'attended', 'assessmentScore', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(participantId) &&
+                         isValidWorkshopParticipant(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['workshopId', 'fullName', 'roleType', 'organization', 'attended', 'assessmentScore', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(participantId);
+      }
+
+      match /oiac_activities/{activityId} {
+        allow get: if isOwner(userId) && isValidId(activityId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(activityId) &&
+                         isValidOiacActivity(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'title', 'activityType', 'dateStr', 'partnerUnit', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'activityType', 'dateStr', 'partnerUnit', 'status', 'outcomes', 'evidenceRef', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(activityId) &&
+                         isValidOiacActivity(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'activityType', 'dateStr', 'partnerUnit', 'status', 'outcomes', 'evidenceRef', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(activityId);
+      }
+
+      match /deliverables/{deliverableId} {
+        allow get: if isOwner(userId) && isValidId(deliverableId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(deliverableId) &&
+                         isValidPnrDeliverable(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'code', 'title', 'targetYear', 'status', 'progressPct', 'objective', 'kpiSummary', 'activitiesDone', 'resultsObtained', 'evidenceNotes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'code', 'title', 'targetYear', 'status', 'progressPct', 'objective', 'kpiSummary', 'activitiesDone', 'resultsObtained', 'evidenceNotes', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(deliverableId) &&
+                         isValidPnrDeliverable(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['code', 'title', 'targetYear', 'status', 'progressPct', 'objective', 'kpiSummary', 'activitiesDone', 'resultsObtained', 'evidenceNotes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(deliverableId);
+      }
+
+      match /dss_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+                         isValidDssAnalysisLog(incoming(), userId) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         incoming().keys().hasAll(['userId', 'scenarioTitle', 'zone', 'rotationName', 'modelUsed', 'validationQuality', 'uncertaintySummary', 'dataUsedSummary', 'recommendationText', 'limitsText', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'scenarioTitle', 'zone', 'rotationName', 'modelUsed', 'validationQuality', 'uncertaintySummary', 'dataUsedSummary', 'recommendationText', 'limitsText', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(logId) &&
+                         isValidDssAnalysisLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsUpdate() &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['scenarioTitle', 'zone', 'rotationName', 'modelUsed', 'validationQuality', 'uncertaintySummary', 'dataUsedSummary', 'recommendationText', 'limitsText', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}
